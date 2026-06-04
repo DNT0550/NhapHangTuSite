@@ -1,20 +1,27 @@
 package com.nhaphangtusite.view;
 
 import java.awt.Window;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import com.nhaphangtusite.model.AllocationPlan;
 import com.nhaphangtusite.model.OrderRequestItem;
+import com.nhaphangtusite.model.AllocationPlanItem;
+import com.nhaphangtusite.model.AllocationResult;
+import com.nhaphangtusite.subsystem.allocation.IAllocationService;
 
 @Component
 public class NavigationController {
 
     @Autowired
     private FrameFactory frameFactory;
+
+    @Autowired
+    private IAllocationService allocationService; // 💡 TIÊM THÊM: Dùng để truy vấn dữ liệu cũ phục vụ việc hiển thị
 
     /**
      * Hàm điều hướng tập trung bóc tách dữ liệu và quản trị trạng thái (Mẫu thiết kế Mediator)
@@ -30,21 +37,15 @@ public class NavigationController {
 
         // 3. Xử lý logic truyền nhận dữ liệu ngữ cảnh đặc thù theo từng luồng
         
-        // --- LUỒNG DI CHUYỂN SANG MÀN HÌNH TIẾN TRÌNH PHÂN BỔ ---
-        if (toFrame instanceof AllocationProcessFrame) {
-            
-            // Nhánh A: Luồng đi xuôi (Từ Dashboard sang Phân bổ) -> Cần nạp mới dữ liệu thuật toán
+        // --- LUỒNG DI CHUYỂN SANG MÀN HÌNH TIẾN TRÌNH PHÂN BỔ (TẠO MỚI / SỬA) ---
+        if (toFrame instanceof AllocationProcessFrame) { 
             if (dataContext instanceof OrderRequestItem) {
                 OrderRequestItem item = (OrderRequestItem) dataContext;
                 try {
-                    // Biến đổi 3 trường số nguyên (int) của Entity thành đối tượng java.util.Date chuẩn
                     Calendar calendar = Calendar.getInstance();
-                    
-                    // Lưu ý kỹ thuật: Tháng trong Java Calendar tính từ 0 đến 11 (Tháng 1 tương ứng với giá trị 0)
                     calendar.set(item.getDesiredYear(), item.getDesiredMonth() - 1, item.getDesiredDate());
                     Date standardDesiredDate = calendar.getTime();
 
-                    // Kích hoạt tính toán thuật toán và nạp phẳng toàn bộ dữ liệu vào AllocationProcessFrame
                     ((AllocationProcessFrame) toFrame).initAllocationData(
                         item.getOrderRequest().getRequestId(), 
                         item.getMerchandiseCode(), 
@@ -53,41 +54,52 @@ public class NavigationController {
                         standardDesiredDate
                     );
                 } catch (Exception ex) {
-                    System.err.println("Lỗi đồng bộ chuyển đổi kiểu dữ liệu ngày tháng tại lớp điều hướng: " + ex.getMessage());
-                    ex.printStackTrace();
+                    System.err.println("Lỗi đồng bộ kiểu dữ liệu ngày: " + ex.getMessage());
                 }
             } 
-            // Nhánh B: Luồng đi ngược (Từ Vận tải bấm BACK quay lại Phân bổ)
             else if ("BACK_ACTION".equals(dataContext)) {
-                // 💡 KHÔNG GỌI hàm initAllocationData()! 
-                // Thao tác này giữ nguyên vẹn mọi trạng thái, danh sách 5 phương án, và phương án đang chọn hiện tại.
+                // Không thao tác dữ liệu, giữ nguyên form
             }
         }
         
-        // --- LUỒNG DI CHUYỂN SANG MÀN HÌNH CHI TIẾT VẬN TẢI ---
-        else if (toFrame instanceof TransportDetailsFrame && dataContext instanceof Object[]) {
-            Object[] context = (Object[]) dataContext;
-            
-            // Rã bưu kiện theo đúng chỉ mục từ 0 đến 4 đã đóng gói tại bước chốt phương án
-            String requestId = (String) context[0];
-            String itemCode = (String) context[1];
-            double requiredQty = (double) context[2];
-            String unit = (String) context[3];
-            AllocationPlan plan = (AllocationPlan) context[4];
+        // --- 🚀 LUỒNG MỚI: TỪ DASHBOARD SANG XEM CHI TIẾT VẬN TẢI ---
+        else if (toFrame instanceof TransportDetailsFrame && dataContext instanceof OrderRequestItem) {
+            OrderRequestItem item = (OrderRequestItem) dataContext;
+            String requestId = item.getOrderRequest().getRequestId();
+            String itemCode = item.getMerchandiseCode();
 
-            // Nạp dữ liệu phẳng trực tiếp và chính xác vào hàm khởi tạo của Frame đích
-            ((TransportDetailsFrame) toFrame).initTransportDetails(
-                requestId,
-                itemCode,
-                requiredQty,
-                unit,
-                plan.getDetails() // Trích xuất danh sách kết quả phân bổ List<AllocationResult>
-            );
+            try {
+                // 1. Lấy danh sách các bản ghi phân bổ cũ dưới Database lên
+                List<AllocationPlanItem> savedItems = allocationService.findSavedPlanItems(requestId, itemCode);
+                
+                // 2. Ánh xạ dữ liệu Entity từ DB ngược sang định dạng AllocationResult của thuật toán để Frame hiển thị được
+                List<AllocationResult> results = new ArrayList<>();
+                if (savedItems != null) {
+                    for (AllocationPlanItem savedItem : savedItems) {
+                        AllocationResult res = new AllocationResult();
+                        res.setSiteCode(savedItem.getSiteCode());
+                        res.setAllocatedQuantity(savedItem.getQuantity());
+                        res.setDeliveryMeans(savedItem.getDeliveryMeans());
+                        results.add(res);
+                    }
+                }
+
+                // 3. Đẩy thẳng dữ liệu sau bóc tách vào hàm khởi tạo hiển thị thuần túy (Read-only) của TransportDetailsFrame
+                ((TransportDetailsFrame) toFrame).initTransportDetails(
+                    requestId,
+                    itemCode,
+                    item.getQuantityOrdered(),
+                    item.getUnit(),
+                    results
+                );
+            } catch (Exception ex) {
+                System.err.println("Lỗi khi tải phương án vận tải từ Database: " + ex.getMessage());
+                ex.printStackTrace();
+            }
         }
         
-        // --- LUỒNG QUAY VỀ MÀN HÌNH CHÍNH (DASHBOARD) SAU KHI GỬI PHÊ DUYỆT ---
+        // --- LUỒNG QUAY VỀ MÀN HÌNH CHÍNH (DASHBOARD) ---
         else if (toFrame instanceof OrderDashboardFrame) {
-            // Nếu nhận được tín hiệu yêu cầu làm mới từ màn hình vận tải
             if ("REFRESH_DATA".equals(dataContext)) {
                 ((OrderDashboardFrame) toFrame).refreshTableData();
             }

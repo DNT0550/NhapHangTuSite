@@ -1,67 +1,60 @@
 package com.nhaphangtusite.view.component;
 
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.GridLayout;
-
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTable;
+import java.awt.*;
+import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 
 public class TransportDetailsView extends JPanel {
 
-    public final JTable tblTransport;
-    public final DefaultTableModel tableModel;
-    public final JLabel lblTitle = new JLabel("Chi Tiết Phương Án Vận Tải - Đang tải dữ liệu...");
+    public final JTable tblTransport = new JTable();
+    public final DefaultTableModel tableModel = new DefaultTableModel(
+        new String[]{"MÃ SITE", "MÃ MẶT HÀNG", "SỐ LƯỢNG", "ĐƠN VỊ", "PHƯƠNG THỨC VẬN TẢI", "NGÀY GIAO DỰ KIẾN"}, 0
+    );
+    public final JLabel lblTitle = new JLabel("Chi Tiết Phương Án Vận Tải - Đang tải dữ liệu...", SwingConstants.LEFT);
     public final JLabel lblRouteInfo = new JLabel("<html>Khởi hành: <b>Các Site Kho phân bổ</b><br>Đích đến: <b>Trung Tâm Điều Phối Hệ Thống</b></html>");
     public final JLabel lblTimeInfo = new JLabel("<html>Phương thức tối ưu: <font color='blue'><b>Đang tính toán</b></font></html>");
     
-    public final JButton btnBack = new JButton("🔄 Quay Lại Chỉnh Sửa Phân Bổ");
+    public final JButton btnBackToDashboard = new JButton("🏠 Quay Lại Màn Hình Chính");
     public final JButton btnPrint = new JButton("🖨️ In Phương Án");
-    
-    public final JButton btnApprove = new JButton("🚀 Gửi Yêu Cầu Phê Duyệt Tới Các Site");
 
     public TransportDetailsView() {
         setLayout(new BorderLayout(15, 15));
+        setBackground(new Color(244, 245, 247));
+        setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20)); // Thiết lập lề chung cho toàn panel, bỏ wrapper
 
-        JPanel panelHeader = new JPanel(new BorderLayout());
-        panelHeader.setBorder(BorderFactory.createEmptyBorder(15, 20, 10, 20));
+        // 1. THANH TIÊU ĐỀ & THÔNG TIN CHUNG (NORTH)
+        JPanel panelHeader = new JPanel(new BorderLayout(0, 10));
+        panelHeader.setOpaque(false);
         lblTitle.setFont(new Font("Arial", Font.BOLD, 18));
-        panelHeader.add(lblTitle, BorderLayout.WEST);
+        panelHeader.add(lblTitle, BorderLayout.NORTH);
 
         JPanel panelRoute = new JPanel(new GridLayout(1, 2, 20, 0));
+        panelRoute.setBackground(Color.WHITE);
         panelRoute.setBorder(BorderFactory.createTitledBorder("Thông tin tổng quan hành trình thực tế"));
         panelRoute.add(lblRouteInfo);
         panelRoute.add(lblTimeInfo);
-        panelHeader.add(panelRoute, BorderLayout.SOUTH);
+        panelHeader.add(panelRoute, BorderLayout.CENTER);
         add(panelHeader, BorderLayout.NORTH);
 
-        String[] columns = {"MÃ SITE", "MÃ MẶT HÀNG", "SỐ LƯỢNG", "ĐƠN VỊ", "PHƯƠNG THỨC VẬN TẢI", "NGÀY GIAO DỰ KIẾN"};
-        tableModel = new DefaultTableModel(columns, 0);
-        tblTransport = new JTable(tableModel);
+        // 2. BẢNG DỮ LIỆU VẬN TẢI (CENTER)
+        tblTransport.setModel(tableModel);
         tblTransport.setRowHeight(35);
         JScrollPane scrollPane = new JScrollPane(tblTransport);
-        scrollPane.setBorder(BorderFactory.createEmptyBorder(0, 20, 0, 20));
+        scrollPane.setBorder(BorderFactory.createLineBorder(new Color(218, 220, 224), 1));
         add(scrollPane, BorderLayout.CENTER);
 
-        JPanel panelFooter = new JPanel(new FlowLayout(FlowLayout.RIGHT, 20, 10));
-        btnBack.setFocusPainted(false);
-        btnPrint.setFocusPainted(false);
-        btnApprove.setFocusPainted(false);
+        // 3. THANH ĐIỀU KHIỂN NÚT BẤM (SOUTH)
+        JPanel panelFooter = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 0));
+        panelFooter.setOpaque(false);
         
-        btnApprove.setBackground(new Color(40, 167, 69));
-        btnApprove.setForeground(Color.WHITE);
-        btnApprove.setFont(new Font("Arial", Font.BOLD, 13));
-
-        panelFooter.add(btnBack);
+        btnBackToDashboard.setFocusPainted(false);
+        btnBackToDashboard.setBackground(new Color(0, 82, 204));
+        btnBackToDashboard.setForeground(Color.WHITE);
+        btnBackToDashboard.setFont(new Font("Arial", Font.BOLD, 13));
+        
+        btnPrint.setFocusPainted(false);
         panelFooter.add(btnPrint);
-        panelFooter.add(btnApprove);
+        panelFooter.add(btnBackToDashboard);
         add(panelFooter, BorderLayout.SOUTH);
     }
 }

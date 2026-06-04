@@ -36,4 +36,13 @@ public class OrderRequestServiceImpl implements IOrderRequestService {
     public void finalizeOrderStateToSuccess(String requestId, String sku) {
         orderRequestItemRepository.updateItemStatus(requestId, sku, "HOAN_THANH");
     }
+
+    @Override
+    public void resetItemStatusToAllocating(String requestId, String itemCode) {
+        // Gọi xuống Repository đổi trạng thái về "DANG_PHAN_BO"
+        int rows = orderRequestItemRepository.updateItemStatus(requestId, itemCode, "DANG_PHAN_BO");
+        if (rows == 0) {
+            throw new RuntimeException("Không tìm thấy mặt hàng để reset trạng thái!");
+        }
+    }
 }

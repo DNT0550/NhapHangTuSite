@@ -1,9 +1,11 @@
 package com.nhaphangtusite.subsystem.allocation;
 
-import com.nhaphangtusite.model.AllocationPlan;
-import com.nhaphangtusite.model.AllocationResult;
 import java.util.Date;
 import java.util.List;
+
+import com.nhaphangtusite.model.AllocationPlan;
+import com.nhaphangtusite.model.AllocationPlanItem;
+import com.nhaphangtusite.model.AllocationResult;
 
 public interface IAllocationService {
     // 1. Tính toán ra 5 phương án phân bổ tối ưu/dự phòng
@@ -14,4 +16,8 @@ public interface IAllocationService {
     
     // 3. Tiếp nhận phản hồi (Đồng ý/Từ chối) từ các kho vệ tinh
     void handleSiteFeedback(Long planItemId, boolean isAccepted);
+    
+    void deleteProposedPlan(String requestId, String itemCode);
+    
+    List<AllocationPlanItem> findSavedPlanItems(String requestId, String itemCode);
 }

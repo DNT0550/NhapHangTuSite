@@ -111,29 +111,34 @@ public class AllocationProcessFrame extends JFrame {
         }
     }
 
-    /**
-     * Chốt phương án được chọn và chuyển hướng dữ liệu sang màn hình chi tiết vận tải
-     */
     private void handleSubmitAction() {
         if (availablePlans == null || availablePlans.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Không tìm thấy phương án phân bổ khả thi để tiếp tục!", "Lỗi", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
-        // 1. Lấy phương án phân bổ cụ thể mà người dùng đang xem trên giao diện
-        AllocationPlan chosenPlan = availablePlans.get(currentPlanIndex);
+        String confirmMessage = "Bạn có chắc chắn muốn phát hành phương án đề xuất nhập hàng này tới các Site liên quan không?";
 
-        // 2. ĐÓNG GÓI NGỮ CẢNH: Gom tất cả các biến có sẵn của Frame này vào một bưu kiện mảng
-        Object[] navigationContext = new Object[] {
-            this.currentRequestId,    // Chỉ mục [0]: Mã yêu cầu gốc
-            this.currentItemCode,     // Chỉ mục [1]: Mã mặt hàng (SKU)
-            this.currentRequiredQty,  // Chỉ mục [2]: Số lượng cần đặt hàng
-            this.currentUnit,         // Chỉ mục [3]: Đơn vị tính (Ví dụ: Thùng, Chiếc...)
-            chosenPlan                // Chỉ mục [4]: Đối tượng chứa danh sách kết quả chi tiết (.getDetails())
-        };
+        int confirm = JOptionPane.showConfirmDialog(this, confirmMessage, "Xác nhận gửi đề xuất", JOptionPane.YES_NO_OPTION);
+        if (confirm != JOptionPane.YES_OPTION) return;
 
-        // 3. ỦY NHIỆM ĐIỀU HƯỚNG: Bàn giao gói bưu kiện sang bộ điều phối trung tâm để mở màn hình vận tải
-        navigationController.navigateTo(this, "TRANSPORT_DETAILS", navigationContext);
+        try {
+            // 1. Lấy đúng phương án đang chọn trên giao diện
+            AllocationPlan chosenPlan = availablePlans.get(currentPlanIndex);
+
+            // 2. Lấy trực tiếp danh sách kết quả thuật toán List<AllocationResult> từ phương án
+            List<com.nhaphangtusite.model.AllocationResult> results = chosenPlan.getDetails();
+
+            allocationService.submitProposedPlan(this.currentRequestId, this.currentItemCode, this.currentUnit, results);
+            JOptionPane.showMessageDialog(this, "🚀 Gửi đề xuất phân bổ thành công!", "Thông báo", JOptionPane.INFORMATION_MESSAGE);
+            
+            // 4. ĐIỀU HƯỚNG VỀ DASHBOARD và làm mới bảng dữ liệu
+            navigationController.navigateTo(this, "ORDER_DASHBOARD", "REFRESH_DATA");
+
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Lỗi hệ thống khi xử lý đề xuất: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
+            ex.printStackTrace();
+        }
     }
 
     private void handleFailureView(double required, String errMsg) {

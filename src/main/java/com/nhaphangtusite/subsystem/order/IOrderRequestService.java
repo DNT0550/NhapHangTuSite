@@ -10,4 +10,6 @@ public interface IOrderRequestService {
     void updateItemStatusToPendingResponse(String requestId, String sku);
     
     void finalizeOrderStateToSuccess(String requestId, String sku);
+    
+    void resetItemStatusToAllocating(String requestId, String itemCode);
 }
